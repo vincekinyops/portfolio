@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Not found · mvq">
+  <main class="wrap nf">
+    <p class="mono muted">404</p>
+    <h1>This road is <span class="serif">empty.</span></h1>
+    <p class="muted">The page you wanted isn't here.</p>
+    <a class="btn solid" href="/">Back home <span class="arrow">↗</span></a>
+  </main>
+</Base>
+
+<style>
+  .nf {
+    min-height: 100vh;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 14px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.6rem, 8vw, 5rem);
+    letter-spacing: -0.05em;
+    line-height: 1;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+  }
+</style>

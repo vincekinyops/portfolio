@@ -1,0 +1,383 @@
+---
+// 3D portrait (cut out, see public/me/). Tilts toward the pointer over a parallax circle.
+// A click makes it hop and changes the speech bubble.
+const lines = [
+  "Hey, I'm Mark.",
+  'I build web, mobile and everything behind them.',
+  'Psst. Try the Wild Road demo below.',
+  'Hiring? Paste your job post below and check the fit.',
+  'Keyboard person? Press ⌘K or Ctrl K.',
+  "Yes, the arms stay crossed. It's a whole look.",
+  'Wait, 11 years already?',
+  'Shipped for teams in Australia, Japan, the US and Europe.',
+  'Alright. Back to shipping.',
+];
+// Skill tags around the figure. side: which edge, x: how far out (%), y: from top (%), z: parallax depth.
+// mobile: false hides the tag on small screens so the figure isn't crowded.
+const tags = [
+  { t: 'TypeScript', side: 'left', x: -14, y: 22, z: 16, mobile: true },
+  { t: 'React', side: 'left', x: -4, y: 34, z: -10, mobile: false },
+  { t: 'Node.js', side: 'left', x: -16, y: 46, z: 12, mobile: true },
+  { t: 'GraphQL', side: 'left', x: -5, y: 58, z: -14, mobile: false },
+  { t: 'AWS', side: 'left', x: -12, y: 70, z: 18, mobile: true },
+  { t: 'PostgreSQL', side: 'left', x: -3, y: 82, z: -8, mobile: false },
+  { t: 'Swift', side: 'right', x: -10, y: 16, z: -12, mobile: true },
+  { t: 'Next.js', side: 'right', x: -2, y: 28, z: 14, mobile: false },
+  { t: 'React Native', side: 'right', x: -16, y: 40, z: -16, mobile: true },
+  { t: 'Cloudflare', side: 'right', x: -4, y: 52, z: 10, mobile: false },
+  { t: 'Supabase', side: 'right', x: -13, y: 64, z: -10, mobile: true },
+  { t: 'Claude Code', side: 'right', x: -3, y: 76, z: 16, mobile: true, hot: true },
+];
+---
+
+<div class="avatar" data-avatar data-lines={JSON.stringify(lines)}>
+  <p class="bubble" aria-live="polite"><span data-say>{lines[0]}</span></p>
+
+  {tags.map((g, i) => (
+    <span
+      class:list={['tag', { xtra: !g.mobile, hot: g.hot }]}
+      style={`${g.side}:${g.x}%;top:${g.y}%;--z:${g.z};animation-delay:${-i * 0.7}s`}
+      aria-hidden="true">{g.t}</span>
+  ))}
+
+  <button type="button" class="stage" aria-label="Say hi to Mark">
+    <span class="sun" aria-hidden="true"></span>
+    <span class="ring" aria-hidden="true"></span>
+    <span class="fig">
+      <span class="me" data-face="">
+        <img
+          class="base"
+          src="/me/me.webp"
+          width="760"
+          height="1004"
+          alt="3D illustration of Mark in a black tee, arms crossed"
+          fetchpriority="high"
+          draggable="false"
+        />
+        <!-- Blink frames: eye strips cut from the same render, so they sit exactly on top -->
+        <img class="eyes half" src="/me/blink-half.webp" width="216" height="68" alt="" draggable="false" />
+        <img class="eyes shut" src="/me/blink-shut.webp" width="216" height="68" alt="" draggable="false" />
+        <!-- Expressions: soft-edged face patches from the same render -->
+        <img class="mood aside" src="/me/face-aside.webp" width="256" height="284" alt="" draggable="false" />
+        <img class="mood wow" src="/me/face-wow.webp" width="256" height="284" alt="" draggable="false" />
+        <img class="mood wink" src="/me/face-wink.webp" width="256" height="284" alt="" draggable="false" />
+      </span>
+    </span>
+  </button>
+  <p class="hint mono">click me</p>
+</div>
+
+<style>
+  .avatar {
+    position: relative;
+    width: min(100%, 430px);
+    margin-inline: auto;
+    --dx: 0;
+    --dy: 0;
+  }
+  .stage {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 760 / 1004;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Backdrop moves a little against the figure for depth */
+  .sun,
+  .ring {
+    position: absolute;
+    left: 50%;
+    border-radius: 50%;
+    translate: calc(-50% + var(--dx) * -14px) calc(var(--dy) * -8px);
+    transition: translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .sun {
+    top: 17%;
+    width: 90%;
+    aspect-ratio: 1;
+    background: var(--accent);
+  }
+  .ring {
+    top: 14%;
+    width: 104%;
+    aspect-ratio: 1;
+    border: 1.5px dashed color-mix(in srgb, var(--fg) 22%, transparent);
+    animation: spin 50s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* fig: hop on click. img: enter, idle float and tilt. */
+  .fig {
+    position: relative;
+    display: block;
+    perspective: 900px;
+  }
+  .stage.hop .fig {
+    animation: hop 0.55s cubic-bezier(0.3, 0.9, 0.3, 1.2);
+  }
+  @keyframes hop {
+    30% {
+      translate: 0 -16px;
+      scale: 1.02 0.98;
+    }
+    60% {
+      translate: 0 2px;
+      scale: 0.99 1.01;
+    }
+  }
+  .me {
+    position: relative;
+    display: block;
+    user-select: none;
+    -webkit-user-select: none;
+    transform-origin: 50% 90%;
+    transform: rotateY(calc(var(--dx) * 7deg)) rotateX(calc(var(--dy) * -4deg))
+      translate(calc(var(--dx) * 6px), calc(var(--dy) * 4px));
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+    filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.18));
+    animation:
+      enter 1s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      idle 5s 1.2s ease-in-out infinite;
+  }
+  .me img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  /* Eye strip position in the 760x1004 render: x 236, y 176, 216 wide */
+  .me .eyes {
+    position: absolute;
+    left: 31.053%;
+    top: 17.53%;
+    width: 28.421%;
+    opacity: 0;
+  }
+  /* Face patch position in the render: x 205, y 130, 256 x 284 */
+  .me .mood {
+    position: absolute;
+    left: 26.974%;
+    top: 12.948%;
+    width: 33.684%;
+    opacity: 0;
+  }
+  .me[data-face='half'] .half,
+  .me[data-face='shut'] .shut,
+  .me[data-face='aside'] .aside,
+  .me[data-face='wow'] .wow,
+  .me[data-face='wink'] .wink {
+    opacity: 1;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 40px;
+      scale: 0.96;
+    }
+  }
+  @keyframes idle {
+    50% {
+      translate: 0 -5px;
+    }
+  }
+
+  /* Speech bubble */
+  .bubble {
+    position: absolute;
+    z-index: 3;
+    left: -6%;
+    top: 4%;
+    max-width: 220px;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 16px 16px 16px 4px;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 0.9rem;
+    line-height: 1.35;
+    box-shadow: var(--shadow);
+    transform-origin: bottom left;
+    animation: bubble-in 0.5s 1s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  }
+  .bubble.again {
+    animation: bubble-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  }
+  @keyframes bubble-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.85);
+    }
+  }
+
+  /* Floating stack tags */
+  .tag {
+    position: absolute;
+    z-index: 2;
+    padding: 5px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    font: 0.72rem var(--mono);
+    color: var(--muted);
+    white-space: nowrap;
+    animation: float 6s ease-in-out infinite;
+    pointer-events: none;
+    /* each tag drifts with the pointer at its own depth */
+    translate: calc(var(--dx) * var(--z) * 1px) calc(var(--dy) * var(--z) * 0.6px);
+    transition: translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .tag.hot {
+    color: var(--fg);
+    border-color: var(--accent);
+  }
+  .tag.hot::before {
+    content: '✦ ';
+    color: var(--accent);
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  .hint {
+    position: absolute;
+    z-index: 2;
+    right: 4%;
+    top: 6%;
+    margin: 0;
+    color: var(--muted);
+    rotate: 8deg;
+  }
+  .hint::after {
+    content: ' ↙';
+    color: var(--accent);
+  }
+
+  @media (max-width: 860px) {
+    .avatar {
+      width: min(74%, 330px);
+    }
+    .bubble {
+      left: -16%;
+      font-size: 0.82rem;
+      max-width: 190px;
+    }
+    .xtra {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-avatar]');
+  if (root) {
+    const stage = root.querySelector<HTMLButtonElement>('.stage')!;
+    const bubble = root.querySelector<HTMLElement>('.bubble')!;
+    const say = root.querySelector<HTMLElement>('[data-say]')!;
+    const hint = root.querySelector<HTMLElement>('.hint');
+    const lines: string[] = JSON.parse(root.dataset.lines ?? '[]');
+    let i = 0;
+
+    const face = root.querySelector<HTMLElement>('.me')!;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Expressions (aside, wow, wink) hold for a moment, then back to the normal face.
+    let mood = '';
+    let moodTimer = 0;
+    const express = (name: string, ms: number) => {
+      mood = name;
+      face.dataset.face = name;
+      clearTimeout(moodTimer);
+      moodTimer = window.setTimeout(() => {
+        mood = '';
+        face.dataset.face = '';
+      }, ms);
+    };
+
+    // Blink now and then: half shut, shut, half shut, open. Sometimes twice. Not while an expression shows.
+    let blinking = false;
+    const blink = async () => {
+      if (blinking || mood) return;
+      blinking = true;
+      for (const [eyes, ms] of [['half', 40], ['shut', 80], ['half', 50], ['', 0]] as const) {
+        if (mood) break;
+        face.dataset.face = eyes;
+        if (ms) await wait(ms);
+      }
+      blinking = false;
+    };
+
+    if (!reduce) {
+      const loop = (fn: () => Promise<void> | void, min: number, spread: number) => {
+        const next = () =>
+          setTimeout(async () => {
+            if (!document.hidden) await fn();
+            next();
+          }, min + Math.random() * spread);
+        next();
+      };
+      loop(async () => {
+        await blink();
+        if (Math.random() < 0.2) {
+          await wait(140);
+          await blink();
+        }
+      }, 2500, 3500);
+      // Glance aside now and then, as if thinking.
+      loop(() => {
+        if (!mood) express('aside', 1300 + Math.random() * 900);
+      }, 9000, 8000);
+      // Wink hello once he has landed.
+      setTimeout(() => express('wink', 900), 1700);
+    }
+
+    let clicks = 0;
+    stage.addEventListener('click', () => {
+      clicks++;
+      // Surprised on a click; every fourth click a wink instead.
+      express(clicks % 4 === 0 ? 'wink' : 'wow', 850);
+      i = (i + 1) % lines.length;
+      say.textContent = lines[i];
+      bubble.classList.remove('again');
+      stage.classList.remove('hop');
+      void bubble.offsetWidth;
+      bubble.classList.add('again');
+      stage.classList.add('hop');
+      hint?.remove();
+    });
+
+    // Tilt toward the pointer.
+    if (matchMedia('(pointer: fine)').matches && !reduce) {
+      let raf = 0;
+      let mx = 0;
+      let my = 0;
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+      const update = () => {
+        raf = 0;
+        const r = stage.getBoundingClientRect();
+        root.style.setProperty('--dx', clamp((mx - (r.left + r.width / 2)) / 600).toFixed(3));
+        root.style.setProperty('--dy', clamp((my - (r.top + r.height * 0.3)) / 500).toFixed(3));
+      };
+      addEventListener(
+        'pointermove',
+        (e) => {
+          mx = e.clientX;
+          my = e.clientY;
+          if (!raf) raf = requestAnimationFrame(update);
+        },
+        { passive: true },
+      );
+    }
+  }
+</script>

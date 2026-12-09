@@ -1,0 +1,207 @@
+---
+// A small bug wanders across the screen now and then. Click it to squash it ("bugs fixed" is kept per browser).
+// Decorative: hidden from screen readers, off for reduced motion.
+---
+
+<button class="bug" type="button" tabindex="-1" aria-hidden="true" data-bug hidden>
+  <svg viewBox="-20 -26 40 52" width="34" height="44">
+    <g class="legs">
+      <path class="l1" d="M-8 -6 L-17 -12"></path>
+      <path class="l2" d="M-9 2 L-18 2"></path>
+      <path class="l3" d="M-8 10 L-16 17"></path>
+      <path class="r1" d="M8 -6 L17 -12"></path>
+      <path class="r2" d="M9 2 L18 2"></path>
+      <path class="r3" d="M8 10 L16 17"></path>
+    </g>
+    <path class="ant" d="M-3 -17 Q-7 -24 -10 -24 M3 -17 Q7 -24 10 -24"></path>
+    <circle class="head" cx="0" cy="-14" r="6"></circle>
+    <ellipse class="body" cx="0" cy="3" rx="10" ry="13"></ellipse>
+    <path class="seam" d="M0 -9 V16"></path>
+    <circle class="spot" cx="-5" cy="0" r="2"></circle>
+    <circle class="spot" cx="5" cy="5" r="2"></circle>
+    <circle class="spot" cx="-4" cy="9" r="1.6"></circle>
+  </svg>
+</button>
+<p class="bug-toast mono" data-bug-toast role="status" hidden></p>
+
+<style>
+  .bug {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 15;
+    padding: 6px;
+    border: 0;
+    background: none;
+    cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bug svg {
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.25));
+  }
+  .legs path,
+  .ant {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .head {
+    fill: var(--fg);
+  }
+  .body {
+    fill: var(--accent);
+  }
+  .seam {
+    stroke: var(--fg);
+    stroke-width: 1.4;
+  }
+  .spot {
+    fill: var(--fg);
+  }
+  /* Scuttle: legs swing in two alternating sets */
+  .legs path {
+    transform-box: fill-box;
+  }
+  .l1,
+  .l2,
+  .l3 {
+    transform-origin: right center;
+  }
+  .r1,
+  .r2,
+  .r3 {
+    transform-origin: left center;
+  }
+  .l1,
+  .r2,
+  .l3 {
+    animation: legs 0.18s ease-in-out infinite alternate;
+  }
+  .r1,
+  .l2,
+  .r3 {
+    animation: legs 0.18s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes legs {
+    from {
+      rotate: -12deg;
+    }
+    to {
+      rotate: 12deg;
+    }
+  }
+  .bug.squashed {
+    pointer-events: none;
+  }
+  .bug.squashed svg {
+    animation: squash 0.9s ease-out forwards;
+  }
+  .bug.squashed .legs path {
+    animation: none;
+  }
+  @keyframes squash {
+    15% {
+      scale: 1.35 0.35;
+    }
+    70% {
+      scale: 1.4 0.3;
+      opacity: 1;
+    }
+    to {
+      scale: 1.4 0.3;
+      opacity: 0;
+    }
+  }
+  .bug-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 30;
+    margin: 0;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--bg);
+    box-shadow: var(--shadow);
+    translate: -50% 0;
+    animation: toast 2.6s ease both;
+  }
+  @keyframes toast {
+    from {
+      opacity: 0;
+      translate: -50% 12px;
+    }
+    12%,
+    85% {
+      opacity: 1;
+      translate: -50% 0;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  const bug = document.querySelector<HTMLButtonElement>('[data-bug]');
+  const toast = document.querySelector<HTMLElement>('[data-bug-toast]');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (bug && toast && !calm) {
+    let walk: Animation | null = null;
+    const rand = (a: number, b: number) => a + Math.random() * (b - a);
+    const lines = ['Bug squashed. Ship it.', 'Fixed in prod. Nobody saw.', 'Another one. Tests pass now.', 'Closed as fixed.'];
+
+    // Crawl across the screen on a wobbly line, facing the way it walks.
+    const crawl = () => {
+      if (document.hidden || walk) return;
+      const w = innerWidth;
+      const h = innerHeight;
+      const ltr = Math.random() < 0.5;
+      const x0 = ltr ? -60 : w + 20;
+      const x1 = ltr ? w + 20 : -60;
+      const y = rand(h * 0.3, h * 0.8);
+      const face = ltr ? 90 : -90;
+      const frames: Keyframe[] = [];
+      for (let k = 0; k <= 6; k++) {
+        const t = k / 6;
+        const wob = Math.sin(t * Math.PI * 3) * 26;
+        frames.push({ transform: `translate(${x0 + (x1 - x0) * t}px, ${y + wob}px) rotate(${face + Math.cos(t * Math.PI * 3) * 18}deg)` });
+      }
+      bug.hidden = false;
+      bug.classList.remove('squashed');
+      walk = bug.animate(frames, { duration: rand(9000, 13000), easing: 'linear' });
+      walk.onfinish = () => {
+        bug.hidden = true;
+        walk = null;
+      };
+    };
+
+    bug.addEventListener('click', () => {
+      if (!walk) return;
+      const now = getComputedStyle(bug).transform;
+      walk.cancel();
+      walk = null;
+      bug.style.transform = now;
+      bug.classList.add('squashed');
+      const n = Number(localStorage.getItem('bugs') ?? 0) + 1;
+      localStorage.setItem('bugs', String(n));
+      toast.textContent = `${lines[(n - 1) % lines.length]} · ${n} fixed`;
+      toast.hidden = false;
+      toast.style.animation = 'none';
+      void toast.offsetWidth;
+      toast.style.animation = '';
+      setTimeout(() => {
+        bug.hidden = true;
+        bug.style.transform = '';
+      }, 900);
+      setTimeout(() => (toast.hidden = true), 2700);
+    });
+
+    const next = (first = false) => setTimeout(() => (crawl(), next()), first ? rand(18000, 30000) : rand(40000, 75000));
+    next(true);
+  }
+</script>

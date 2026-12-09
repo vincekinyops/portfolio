@@ -1,0 +1,360 @@
+---
+// Job fit check: a recruiter pastes a job post, Workers AI (src/worker.ts → /api/fit) lists each requirement
+// with how well Mark fits it, gaps included. Nothing is saved.
+import { me } from '../data';
+
+interface Props {
+  idx: string;
+}
+const { idx } = Astro.props;
+
+// Filled in by "Try a sample". Has a couple of real gaps on purpose, so the honesty shows.
+const sample = `Senior Full-Stack Engineer (Remote)
+
+We're a fintech startup building lending tools for small businesses. You'll own features end to end across our web app, mobile app and APIs.
+
+What you'll do
+- Build product features in React and Next.js with TypeScript
+- Design and build Node.js and GraphQL APIs on AWS (Lambda, SQS, DynamoDB)
+- Ship our React Native app to the App Store and Google Play
+- Integrate payments with Stripe
+- Work with product and design from idea to release
+
+Must have
+- 6+ years of professional software engineering
+- Strong TypeScript, React and Node.js
+- Experience with PostgreSQL
+- Comfortable working across time zones
+
+Nice to have
+- Kubernetes and Terraform
+- Python for data pipelines
+- Experience with AI or LLM features`;
+---
+
+<section id="fit" class="sec fit">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="idx mono">{idx}</span>
+      <h2>Hiring? <span class="serif">Check the fit.</span></h2>
+      <p class="muted">Paste a job post. AI matches it against my work, gaps included. Nothing is saved.</p>
+    </div>
+
+    <div class="fit-in" data-fit data-sample={sample}>
+      <form class="box" data-reveal>
+        <label class="sr" for="fit-post">Job post</label>
+        <textarea
+          id="fit-post"
+          name="post"
+          rows="9"
+          maxlength="7000"
+          placeholder="Paste the job description here…"
+          data-lenis-prevent></textarea>
+        <div class="bar">
+          <button type="button" class="link mono" data-sample-btn>Try a sample</button>
+          <span class="count mono muted" data-count>0 / 7,000</span>
+          <button type="submit" class="btn solid" data-go>Check fit <span class="arrow">→</span></button>
+        </div>
+      </form>
+
+      <div class="out" data-out aria-live="polite">
+        <div class="empty" data-state="empty">
+          <p class="mono muted">Result shows here</p>
+          <ul class="ghost" aria-hidden="true"><li></li><li></li><li></li><li></li></ul>
+        </div>
+        <div class="loading" data-state="loading" hidden>
+          <p class="mono"><span class="spin" aria-hidden="true"></span> Reading the post…</p>
+          <ul class="ghost" aria-hidden="true"><li></li><li></li><li></li><li></li></ul>
+        </div>
+        <p class="err" data-state="error" hidden></p>
+        <div class="result" data-state="result" hidden>
+          <p class="role mono muted" data-title></p>
+          <p class="summary" data-summary></p>
+          <p class="tally mono" data-tally></p>
+          <ul class="items" data-items></ul>
+          <p class="foot mono muted">
+            AI can get things wrong. Let's talk it over: <a class="ul" href={`mailto:${me.email}`}>{me.email}</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fit-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .fit-in {
+      grid-template-columns: 1fr;
+    }
+  }
+  .box,
+  .out {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+  .box {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .box:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  }
+  textarea {
+    width: 100%;
+    min-height: 260px;
+    padding: 18px 20px;
+    border: 0;
+    resize: vertical;
+    background: transparent;
+    color: var(--fg);
+    font: 0.92rem/1.55 var(--sans);
+    outline: none;
+  }
+  textarea::placeholder {
+    color: var(--muted);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 12px 12px 20px;
+    border-top: 1px solid var(--line);
+  }
+  .count {
+    margin-left: auto;
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
+  .btn[disabled] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .out {
+    min-height: 100%;
+    padding: 20px 22px;
+  }
+  .out p {
+    margin: 0;
+  }
+  .ghost {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ghost li {
+    height: 46px;
+    border-radius: 12px;
+    background: var(--bg-2);
+  }
+  .empty .ghost li {
+    opacity: 0.6;
+  }
+  .loading .ghost li {
+    background: linear-gradient(90deg, var(--bg-2) 0%, var(--bg) 50%, var(--bg-2) 100%) 0 0 / 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  .spin {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border: 2px solid var(--accent);
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -1px;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+  .err {
+    color: var(--accent);
+  }
+
+  .summary {
+    margin-top: 6px !important;
+    font-size: 1.05rem;
+    line-height: 1.45;
+  }
+  .tally {
+    display: flex;
+    gap: 14px;
+    margin-top: 12px !important;
+    color: var(--muted);
+  }
+  .items {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0 18px;
+    padding: 0;
+    list-style: none;
+  }
+  .items :global(li) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    animation: pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i) * 60ms);
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  .items :global(.badge) {
+    grid-row: span 2;
+    align-self: start;
+    min-width: 58px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font: 600 0.68rem var(--mono);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .items :global(.strong) {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .items :global(.some) {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+  }
+  .items :global(.gap) {
+    border: 1px dashed var(--muted);
+    color: var(--muted);
+  }
+  .items :global(b) {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .items :global(span.proof) {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+  .tally :global(i) {
+    font-style: normal;
+    color: var(--fg);
+  }
+</style>
+
+<script>
+  type Item = { need: string; fit: 'strong' | 'some' | 'gap'; proof: string };
+  type Reply = { title?: string; summary?: string; items?: Item[]; error?: string };
+
+  const root = document.querySelector<HTMLElement>('[data-fit]');
+  if (root) {
+    const form = root.querySelector('form')!;
+    const text = root.querySelector('textarea')!;
+    const count = root.querySelector<HTMLElement>('[data-count]')!;
+    const go = root.querySelector<HTMLButtonElement>('[data-go]')!;
+    const states = [...root.querySelectorAll<HTMLElement>('[data-state]')];
+    const show = (name: string) => states.forEach((s) => (s.hidden = s.dataset.state !== name));
+    const label = { strong: 'Strong', some: 'Some', gap: 'Gap' };
+
+    const updateCount = () => (count.textContent = `${text.value.length.toLocaleString()} / 7,000`);
+    text.addEventListener('input', updateCount);
+
+    root.querySelector('[data-sample-btn]')?.addEventListener('click', () => {
+      text.value = root.dataset.sample ?? '';
+      updateCount();
+      text.focus();
+    });
+
+    const el = (tag: string, cls: string, txt: string) => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      e.textContent = txt;
+      return e;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const post = text.value.trim();
+      const err = root.querySelector<HTMLElement>('[data-state="error"]')!;
+      if (post.length < 80) {
+        err.textContent = 'Paste a bit more of the job post, at least a few lines.';
+        show('error');
+        return;
+      }
+      go.disabled = true;
+      show('loading');
+      try {
+        const res = await fetch('/api/fit', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ post }),
+        });
+        const data: Reply = await res.json().catch(() => ({ error: 'Something went wrong. Try again.' }));
+        if (!res.ok || data.error || !data.items) throw new Error(data.error ?? 'Something went wrong. Try again.');
+
+        root.querySelector('[data-title]')!.textContent = data.title || 'This role';
+        root.querySelector('[data-summary]')!.textContent = data.summary ?? '';
+        const n = (f: Item['fit']) => data.items!.filter((i) => i.fit === f).length;
+        const tally = root.querySelector<HTMLElement>('[data-tally]')!;
+        tally.replaceChildren(
+          ...(['strong', 'some', 'gap'] as const).map((f) => {
+            const s = el('span', '', ` ${label[f].toLowerCase()}`);
+            s.prepend(el('i', '', String(n(f))));
+            return s;
+          }),
+        );
+        const list = root.querySelector<HTMLElement>('[data-items]')!;
+        list.replaceChildren(
+          ...data.items.map((i, k) => {
+            const li = document.createElement('li');
+            li.style.setProperty('--i', String(k));
+            li.append(el('span', `badge ${i.fit}`, label[i.fit]), el('b', '', i.need), el('span', 'proof', i.proof));
+            return li;
+          }),
+        );
+        show('result');
+      } catch (error) {
+        err.textContent = error instanceof TypeError ? 'No connection. Try again.' : (error as Error).message;
+        show('error');
+      } finally {
+        go.disabled = false;
+      }
+    });
+  }
+</script>

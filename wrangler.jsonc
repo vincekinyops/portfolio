@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "portfolio",
+  "compatibility_date": "2026-12-01",
+  // Only /api/* runs this script (the job fit check). Everything else is served from dist/ as before.
+  "main": "./src/worker.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  // Workers AI for the fit check. A free allowance each day; the daily cap in src/worker.ts keeps use near it.
+  "ai": { "binding": "AI" },
+  // At most 3 fit checks per minute per IP. namespace_id must be unique in the Cloudflare account
+  // (the KMC site uses 1001–1006 and 2001–2006).
+  "ratelimits": [{ "name": "FIT_LIMIT", "namespace_id": "3001", "simple": { "limit": 3, "period": 60 } }],
+  // Counts fit checks per day for all visitors together (class FitUsage in src/worker.ts).
+  "durable_objects": { "bindings": [{ "name": "USAGE", "class_name": "FitUsage" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FitUsage"] }],
+  // Deploy attaches this domain (DNS + HTTPS) automatically. qmade.dev itself is kept for a company site.
+  "routes": [{ "pattern": "vince.qmade.dev", "custom_domain": true }]
+}
